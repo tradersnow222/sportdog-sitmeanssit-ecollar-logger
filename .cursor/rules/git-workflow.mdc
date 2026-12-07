@@ -1,0 +1,56 @@
+---
+description: Git workflow rules for this repository
+alwaysApply: true
+---
+
+# Git Workflow Rules
+
+Every change in this repository follows these mandatory practices.
+
+## Branch and Pull Request Policy
+
+1. **Never commit or push directly to `main`**: all changes go through a branch and a pull request.
+2. **Create a new branch for every change**: use descriptive names (for example `feature/dashboard-skeleton`, `fix/calibration-prompt`).
+3. **Open a pull request** for every branch.
+4. **Never merge your own pull request.**
+5. **Never force-push.** Preserve history. To update a PR, add new commits.
+
+## Merge Requirements
+
+A pull request may be merged only when all three are true:
+
+1. A **PASS from a reviewer who did not write the PR**.
+2. **Matt's OK for that exact PR** (an OK for one PR does not cover another).
+3. It is merged with **squash merge**.
+
+## Commit Practices
+
+1. **Small, focused commits**: each commit is one logical change.
+2. **Say why** in the commit message, not just what changed.
+3. Commit as you finish each piece of work.
+
+## No secrets, no private details
+
+This repository is public. Never commit Wi-Fi names or passwords, API keys, tokens, rclone
+config, Drive IDs, SSH keys or key comments, email addresses, IP addresses, or real home or
+host names. Use placeholders such as `ecollar-pi.local`.
+
+## Claims must be provable
+
+Every claim in the README or docs links to a test or a log line. Anything not proven is
+labeled **unverified** until calibration on the real remote passes. Synthetic data must be
+labeled synthetic.
+
+## Process Summary
+
+```
+main (protected)
+  ↓
+branch (your work)
+  ↓
+pull request
+  ↓
+PASS from a non-author reviewer + Matt's OK for this PR
+  ↓
+squash merge into main
+```

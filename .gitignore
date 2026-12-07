@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+test_output/
+*.cu8
+captures/
+calib_captures/
+logs/
+mapping.json
+mapping_raw.json
+.venv/
