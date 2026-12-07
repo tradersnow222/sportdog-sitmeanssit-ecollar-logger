@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs as root before the logger starts so the logger itself can run as a normal user.
+for d in /sys/class/leds/ACT /sys/class/leds/led0; do
+  [ -d "$d" ] && chmod a+w "$d/brightness" "$d/trigger" 2>/dev/null
+done
+exit 0

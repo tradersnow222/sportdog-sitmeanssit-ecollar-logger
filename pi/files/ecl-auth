@@ -1,0 +1,52 @@
+#!/bin/bash
+# Connect this Pi to your Google Drive (one time). Uses the narrow "drive.file" permission:
+# the Pi can only see files and folders it created itself, nothing else in your Drive.
+set -u
+REMOTE="${ECL_REMOTE:-gdrive}"
+CFG=(); [ -n "${ECL_RCLONE_CONFIG:-}" ] && CFG=(--config "$ECL_RCLONE_CONFIG")
+USER_HOST="$(id -un)@$(hostname).local"
+
+if [ "${1:-}" = "--token" ] && [ -n "${2:-}" ]; then  # Plan B: token made on the Mac with rclone authorize
+  rclone "${CFG[@]}" config delete "$REMOTE" >/dev/null 2>&1
+  rclone "${CFG[@]}" config create "$REMOTE" drive scope drive.file config_is_local false token "$2" >/dev/null \
+    && echo "Token saved. Testing..." && ecl-upload
+  exit $?
+fi
+
+if [ "${1:-}" != "--force" ] && rclone "${CFG[@]}" lsd "$REMOTE:" >/dev/null 2>&1; then
+  echo "Google Drive is already connected. Nothing to do. (Use: ecl auth --force to redo it.)"
+  exit 0
+fi
+
+cat <<TXT
+
+CONNECT GOOGLE DRIVE
+This works only if the window you are typing in was opened with the tunnel option.
+If it was not, type "exit", then on your Mac run this and come back here:
+
+    ssh -L 53682:localhost:53682 $USER_HOST
+
+Then:
+  1. This window will print a link starting with http://127.0.0.1:53682/auth
+  2. Copy that whole link into the browser on your Mac (not on the Pi).
+  3. Sign in with the Google account that should own the "E-collar logs" folder.
+  4. Click Allow. The page says "Success". You are done: come back to this window.
+
+TXT
+read -r -p "Press Enter when the tunnel is open (Ctrl+C to cancel) " _
+
+rclone "${CFG[@]}" config delete "$REMOTE" >/dev/null 2>&1
+if rclone "${CFG[@]}" config create "$REMOTE" drive scope drive.file; then
+  if rclone "${CFG[@]}" lsd "$REMOTE:" >/dev/null 2>&1; then
+    echo
+    echo "Connected. Testing an upload now..."
+    ecl-upload
+    echo "Files will appear in Google Drive, folder: E-collar logs"
+    exit 0
+  fi
+fi
+echo
+echo "That did not finish. Common cause: the browser did not reach the Pi. Check the tunnel and run: ecl auth --force"
+echo "Plan B: on your Mac run: brew install rclone ; rclone authorize drive --drive-scope drive.file"
+echo "        then on the Pi run: ecl auth --token 'PASTE_THE_WHOLE_{...}_TOKEN_HERE'"
+exit 1

@@ -1,0 +1,33 @@
+#!/bin/bash
+# Copy the CSV logs to Google Drive folder "E-collar logs", but only when online and authorized.
+# Safe to run any time and as often as you like. Used by the 5-minute timer and by "ecl upload".
+set -u
+ECL_HOME="${ECL_HOME:-$HOME/ecl}"
+STATUS="$ECL_HOME/upload_status.txt"
+REMOTE="${ECL_REMOTE:-gdrive}"
+FOLDER="${ECL_FOLDER:-E-collar logs}"
+RCLONE_CONFIG_ARG=()
+[ -n "${ECL_RCLONE_CONFIG:-}" ] && RCLONE_CONFIG_ARG=(--config "$ECL_RCLONE_CONFIG")
+
+exec 9>"${TMPDIR:-/tmp}/ecl-upload.lock"
+flock -n 9 || exit 0
+
+say() { echo "$(date '+%Y-%m-%d %H:%M:%S %Z') $*" > "$STATUS"; echo "$*"; }
+
+if ! command -v rclone >/dev/null; then say "rclone missing"; exit 0; fi
+if ! rclone "${RCLONE_CONFIG_ARG[@]}" listremotes 2>/dev/null | grep -qx "$REMOTE:"; then
+  say "not authorized yet (run: ecl auth)"; exit 0
+fi
+if [ -z "${ECL_SKIP_ONLINE_CHECK:-}" ] && ! timeout 6 bash -c 'exec 3<>/dev/tcp/www.googleapis.com/443' 2>/dev/null; then
+  say "offline, will retry"; exit 0
+fi
+
+if rclone "${RCLONE_CONFIG_ARG[@]}" copy "$ECL_HOME/logs" "$REMOTE:$FOLDER" \
+     --include "*.csv" --contimeout 15s --timeout 60s --retries 2 --low-level-retries 3 --stats 0 -q; then
+  [ -f "$ECL_HOME/mapping.json" ] && rclone "${RCLONE_CONFIG_ARG[@]}" copyto "$ECL_HOME/mapping.json" \
+     "$REMOTE:$FOLDER/config/mapping.json" --contimeout 15s --timeout 60s --retries 2 --stats 0 -q
+  say "uploaded OK"
+else
+  say "upload failed, will retry"
+fi
+exit 0
