@@ -40,6 +40,10 @@ python3 dashboard.py
 Optional environment variables: `ECL_DASH_PORT` (default 8080), `ECL_CSV` (the logger CSV), `ECL_SOCK` (event socket,
 default `/run/ecl/events.sock`), `ECL_UPLOAD_STATUS`, `ECL_TZ`.
 
+The dashboard listens on `0.0.0.0` ([dashboard.py L237](../src/dashboard.py#L237)) with no login, so anyone on the home
+network can open it. There is no host flag or environment variable. To bind it to localhost instead, change that
+`"0.0.0.0"` to `"127.0.0.1"`.
+
 ## What is verified
 
 On **synthetic** (fake) radio signals, `python3 src/test_dash.py` checks that the page loads, the event stream greets

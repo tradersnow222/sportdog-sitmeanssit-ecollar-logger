@@ -72,6 +72,10 @@ publisher), `src/capture.py` and `src/decode.py` (record and decode a file), `sr
 `src/urh_export.py` (export a capture for Universal Radio Hacker, the manual fallback), and `src/synth.py` (fake remotes
 for the tests).
 
+The dashboard listens on `0.0.0.0` ([dashboard.py L237](src/dashboard.py#L237)) with no login, so anyone on the home
+network can open it. There is no host flag or environment variable. To bind it to localhost instead, change that
+`"0.0.0.0"` to `"127.0.0.1"`.
+
 ## CSV columns
 
 Defined in [logger.py L17](src/logger.py#L17). Sample (synthetic) files are in [data/synthetic/](data/synthetic/).
