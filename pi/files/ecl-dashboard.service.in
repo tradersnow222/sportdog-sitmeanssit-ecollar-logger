@@ -1,0 +1,20 @@
+[Unit]
+Description=E-collar press logger live dashboard (port 8080)
+After=network.target
+
+[Service]
+Type=simple
+User=@USER@
+RuntimeDirectory=ecl
+RuntimeDirectoryPreserve=yes
+WorkingDirectory=@HOME@/ecl/src
+Environment=PYTHONUNBUFFERED=1
+Environment=ECL_CSV=@HOME@/ecl/logs/presses.csv
+Environment=ECL_UPLOAD_STATUS=@HOME@/ecl/upload_status.txt
+ExecStart=@HOME@/ecl/venv/bin/python @HOME@/ecl/src/dashboard.py
+Restart=always
+RestartSec=3
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

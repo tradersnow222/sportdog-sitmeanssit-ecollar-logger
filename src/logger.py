@@ -13,7 +13,11 @@ import argparse, csv, datetime as dt, json, os, shutil, signal, subprocess, sys,
 from zoneinfo import ZoneInfo
 from ecl_dsp import FrontEnd, PressDetector, read_cu8, read_meta, TARGET_HZ
 from ecl_map import Matcher
+from ecl_pub import pub
+import numpy as np
 
+MIN_PRESS_MS = float(os.environ.get("ECL_MIN_PRESS_MS", "15"))   # shorter bursts are noise
+MAX_BAUD = float(os.environ.get("ECL_MAX_BAUD", "5000"))          # faster than the 8 kHz channel allows: noise
 COLS = ["timestamp_local", "person_guess", "remote_id", "button", "level", "mode", "duration_ms",
         "match_score", "who_method", "carrier_offset_hz", "symbol_rate", "signal_db",
         "clock_synced", "boot_id", "boottime_s", "raw_bits"]
@@ -202,13 +206,25 @@ def main():
 
     last_sync_check = time.time()
     last_alive = time.time()
+    last_hb = 0.0
+    noise = 0
 
     def emit(presses, wall_end, boot_end, idx_end):
         nonlocal n
+        nonlocal noise
         for p in presses:
+            # Impulse noise (USB, switching supplies) looks like a very short or absurdly fast burst. Not a remote.
+            if p["duration_ms"] < MIN_PRESS_MS or p["symbol_rate"] > MAX_BAUD:
+                noise += 1
+                print(f"ignored noise burst: {p['duration_ms']:.0f} ms, {p['symbol_rate']:.0f} Bd (total {noise})", flush=True)
+                continue
             dtsec = (idx_end - p["start"]) / fe.fs_out
             row = to_row(p, wall_end - dtsec, boot_end - dtsec, synced, bid, matcher, tz)
             sink.write(row); n += 1
+            pub({"k": "press", "ts": row["timestamp_local"], "who": row.get("person_guess", ""), "button": row.get("button", ""),
+                 "level": row.get("level", ""), "dur": row["duration_ms"], "score": row.get("match_score", ""),
+                 "sig": row["signal_db"], "clock": row["clock_synced"], "raw": row["raw_bits"],
+                 "method": row.get("who_method", ""), "hz": row["carrier_offset_hz"], "baud": row["symbol_rate"]})
             if led:
                 led.press()
             print(f"{row['timestamp_local']}  {row.get('person_guess','')}  {row.get('button','')} "
@@ -221,6 +237,14 @@ def main():
             wall_end, boot_end = wall(), boottime()
             y = fe.process(x)
             out_count += len(y)
+            if len(y) >= 8:
+                m = len(y) // 4 * 4
+                pw = (np.abs(y[:m]) ** 2).reshape(4, -1).mean(axis=1)
+                pub({"k": "lvl", "t": round(time.time(), 3), "db": [round(float(v), 1) for v in 10 * np.log10(pw + 1e-12)]})
+            if time.time() - last_hb >= 1.0:
+                last_hb = time.time()
+                pub({"k": "status", "mode": "logging", "freq": a.freq, "gain": a.gain, "mapped": matcher is not None,
+                     "synced": synced, "boot": bid, "n": n, "noise": noise})
             emit(det.feed(y), wall_end, boot_end, out_count)
             if time.time() - last_sync_check > poll_s:
                 last_sync_check = time.time()

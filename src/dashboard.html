@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>E-collar press logger</title>
+<style>
+:root{
+  --bg:#080c11; --bg2:#0d141c; --panel:#111a24; --panel2:#152030; --line:#1f2e40; --text:#e8eef5; --mut:#8195aa; --dim:#53677b;
+  --accent:#36e0a0; --amber:#ffb347; --red:#ff5c6c; --blue:#59a8ff; --violet:#b58cff;
+  --smooth:#59a8ff; --bumpy:#ffb347; --side:#b58cff; --unknown:#7d8ea1;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:radial-gradient(1200px 700px at 20% -10%,#102033 0%,var(--bg) 60%) fixed;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased}
+body{min-height:100vh}
+.flash{position:fixed;inset:0;pointer-events:none;opacity:0;box-shadow:inset 0 0 0 2px var(--flash,#36e0a0),inset 0 0 140px 10px var(--flash,#36e0a0);transition:opacity .9s ease-out}
+.flash.on{opacity:.55;transition:none}
+header{display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;padding:18px 26px 6px}
+h1{font-size:15px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;margin:0;color:var(--text)}
+h1 small{display:block;font-weight:500;letter-spacing:.02em;text-transform:none;color:var(--mut);font-size:12px;margin-top:3px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;background:var(--panel);border:1px solid var(--line);font-size:12px;color:var(--mut);white-space:nowrap}
+.chip b{color:var(--text);font-weight:600}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--dim)}
+.ok .dot{background:var(--accent);box-shadow:0 0 0 0 rgba(54,224,160,.6);animation:beat 2s infinite}
+.warn .dot{background:var(--amber)} .bad .dot{background:var(--red)}
+.bad{border-color:#5a2630} .warn{border-color:#5a4426}
+@keyframes beat{0%{box-shadow:0 0 0 0 rgba(54,224,160,.55)}70%{box-shadow:0 0 0 8px rgba(54,224,160,0)}100%{box-shadow:0 0 0 0 rgba(54,224,160,0)}}
+main{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(320px,1fr);gap:18px;padding:14px 26px 30px;max-width:1500px;margin:0 auto}
+@media(max-width:980px){main{grid-template-columns:1fr}}
+.card{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);border-radius:16px;padding:16px 18px;position:relative;overflow:hidden}
+.card h2{margin:0 0 10px;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut);font-weight:600;display:flex;justify-content:space-between;align-items:center}
+.col{display:flex;flex-direction:column;gap:18px;min-width:0}
+.big{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.num{font-family:var(--mono);font-size:44px;font-weight:600;letter-spacing:-.02em;line-height:1}
+.unit{font-size:13px;color:var(--mut)}
+.snr{font-family:var(--mono);font-size:16px;color:var(--accent)}
+.snr.low{color:var(--dim)}
+.bar{height:12px;border-radius:7px;background:#0a1118;border:1px solid var(--line);margin:14px 0 6px;position:relative;overflow:hidden}
+.bar i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#1c6b52,var(--accent) 70%,#d8ff7a);border-radius:7px}
+.bar u{position:absolute;top:-1px;bottom:-1px;width:2px;background:#fff;opacity:.85}
+.bar s{position:absolute;top:0;bottom:0;width:1px;background:var(--amber);opacity:.9}
+.scale{display:flex;justify-content:space-between;font-family:var(--mono);font-size:10px;color:var(--dim)}
+canvas{width:100%;height:210px;display:block;margin-top:10px;border-radius:10px;background:linear-gradient(#0a1118,#0c141d);border:1px solid var(--line)}
+.ring{position:absolute;right:22px;top:22px;width:14px;height:14px;border-radius:50%;border:2px solid var(--ringc,#36e0a0);opacity:0}
+.ring.go{animation:ring 1.1s ease-out}
+@keyframes ring{0%{transform:scale(1);opacity:.95}100%{transform:scale(14);opacity:0}}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.tile{background:#0c141d;border:1px solid var(--line);border-radius:12px;padding:12px 12px 10px;position:relative;transition:transform .15s}
+.tile.bump{animation:bump .5s ease-out}
+@keyframes bump{0%{transform:scale(1.07);border-color:var(--c)}100%{transform:scale(1)}}
+.tile .l{font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--c);font-weight:650}
+.tile .n{font-family:var(--mono);font-size:30px;font-weight:600;margin-top:4px}
+.tile .t{font-size:11px;color:var(--dim);margin-top:2px}
+.hist{display:flex;gap:6px;align-items:flex-end;height:64px;margin-top:6px}
+.hist div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:4px;height:100%}
+.hist span{width:100%;background:linear-gradient(var(--accent),#1b7a5a);border-radius:4px 4px 2px 2px;min-height:2px;transition:height .3s}
+.hist em{font-style:normal;font-family:var(--mono);font-size:10px;color:var(--mut)}
+.feedcard{display:flex;flex-direction:column;min-height:620px}
+#feed{list-style:none;margin:0;padding:0;overflow:auto;flex:1;max-height:calc(100vh - 170px);min-height:420px}
+#feed li{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;padding:10px 6px;border-bottom:1px solid var(--line);align-items:center}
+#feed li.new{animation:rowin .9s ease-out}
+@keyframes rowin{0%{background:rgba(54,224,160,.22);transform:translateY(-6px);opacity:0}30%{opacity:1}100%{background:transparent;transform:none}}
+.time{font-family:var(--mono);font-size:12px;color:var(--mut)}
+.btn{font-weight:650;font-size:14px;color:var(--c)}
+.who{font-size:11px;color:var(--mut);padding:2px 8px;border:1px solid var(--line);border-radius:999px;margin-left:8px;font-weight:500}
+.lvl{font-family:var(--mono);font-weight:700;font-size:22px;min-width:38px;text-align:right}
+.sub{grid-column:1/-1;display:flex;gap:14px;font-family:var(--mono);font-size:11px;color:var(--dim);flex-wrap:wrap}
+.sub b{color:var(--mut);font-weight:500}
+li.unk .btn{color:var(--unknown)} li.unk{opacity:.8}
+li.cal{background:linear-gradient(90deg,rgba(255,179,71,.08),transparent)}
+.pill{font-size:10px;letter-spacing:.1em;padding:2px 7px;border-radius:6px;background:rgba(255,179,71,.15);color:var(--amber);margin-left:8px}
+.empty{color:var(--dim);font-size:13px;line-height:1.6;padding:30px 8px;text-align:center}
+.banner{display:none;border-radius:14px;padding:14px 18px;background:linear-gradient(90deg,rgba(255,179,71,.18),rgba(255,179,71,.05));border:1px solid #5a4426}
+.banner.on{display:block}
+.banner h3{margin:0 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber)}
+.banner p{margin:0;font-size:20px;font-weight:600}
+.prog{height:6px;background:#2a2112;border-radius:3px;margin-top:10px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--amber);width:0;transition:width .4s}
+.conn{display:none;position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#3a1a20;border:1px solid #6b2a35;color:#ffb3bc;padding:8px 16px;border-radius:999px;font-size:13px}
+.conn.on{display:block}
+footer{color:var(--dim);font-size:11px;text-align:center;padding:0 0 22px}
+.legend{display:flex;gap:12px;font-size:10px;color:var(--dim);margin-top:6px;flex-wrap:wrap}
+.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:var(--c)}
+</style>
+</head>
+<body>
+<div class="flash" id="flash"></div>
+<header>
+  <h1>E-collar press logger<small>SportDOG SDT00-13866 remote (Sit Means Sit) &middot; 27.145 MHz &middot; receive only</small></h1>
+  <div class="chips">
+    <span class="chip" id="cLogger"><span class="dot"></span><b>connecting</b></span>
+    <span class="chip" id="cRadio">radio <b>-</b></span>
+    <span class="chip" id="cClock">clock <b>-</b></span>
+    <span class="chip" id="cPower">power <b>-</b></span>
+    <span class="chip" id="cUp">upload <b>-</b></span>
+    <span class="chip" id="cPT"><b>--:--:--</b> PT</span>
+  </div>
+</header>
+<main>
+  <div class="col">
+    <div class="banner" id="banner"><h3>Calibrating <span id="bStep"></span></h3><p id="bText"></p><div class="prog"><i id="bProg"></i></div></div>
+    <section class="card" id="meterCard">
+      <div class="ring" id="ring"></div>
+      <h2><span>Signal at 27.145 MHz</span><span id="mfloor" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="big"><span class="num" id="dbnum">--</span><span class="unit">dB (relative to full scale)</span><span class="snr low" id="snr">no data</span></div>
+      <div class="bar"><i id="barfill"></i><u id="barpeak"></u><s id="barfloor"></s></div>
+      <div class="scale"><span>-90</span><span>-70</span><span>-50</span><span>-30</span><span>-10</span></div>
+      <canvas id="spark" height="210"></canvas>
+      <div class="legend"><span style="--c:var(--smooth)">smooth</span><span style="--c:var(--bumpy)">bumpy</span><span style="--c:var(--side)">side</span><span style="--c:var(--unknown)">unknown frame</span><span style="--c:var(--amber)">noise floor</span><span>last 60 s</span></div>
+    </section>
+    <section class="card">
+      <h2><span>Presses today (Pacific)</span><span id="totalTxt" style="text-transform:none;letter-spacing:0"></span></h2>
+      <div class="tiles">
+        <div class="tile" id="t-smooth" style="--c:var(--smooth)"><div class="l">Smooth</div><div class="n">0</div><div class="t">0 total</div></div>
+        <div class="tile" id="t-bumpy" style="--c:var(--bumpy)"><div class="l">Bumpy</div><div class="n">0</div><div class="t">0 total</div></div>
+        <div class="tile" id="t-side" style="--c:var(--side)"><div class="l">Side</div><div class="n">0</div><div class="t">0 total</div></div>
+        <div class="tile" id="t-unknown" style="--c:var(--unknown)"><div class="l">Unknown</div><div class="n">0</div><div class="t">0 total</div></div>
+      </div>
+    </section>
+    <section class="card">
+      <h2><span>Dial level of today's presses</span></h2>
+      <div class="hist" id="hist"></div>
+    </section>
+  </div>
+  <section class="card feedcard">
+    <h2><span>Live press feed</span><span id="feedHint" style="text-transform:none;letter-spacing:0"></span></h2>
+    <ul id="feed"></ul>
+    <div class="empty" id="empty">Waiting for a press. Hold a button on the remote near the antenna.</div>
+  </section>
+</main>
+<footer>Read-only dashboard served by the logger Pi. Times are Pacific. Unknown means the radio heard a frame that the calibration does not recognize.</footer>
+<div class="conn" id="conn">Connection lost, retrying...</div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const COLORS={smooth:"#59a8ff",bumpy:"#ffb347",side:"#b58cff",unknown:"#7d8ea1"};
+const LV=["1","2","3","4","5","6","7","VT"];
+const MIN_DB=-90, MAX_DB=-10, WIN=60;
+let levels=[]; // {t,db} with t in ms (client clock)
+let markers=[]; // {t,color}
+let state={status:null,statusAt:0,sys:{}};
+let peak=-120, peakAt=0, shown=-90, floorDb=-90, floorAt=0, cur=-120;
+
+function bucket(b){return COLORS[b]&&b!=="unknown"?b:"unknown"}
+function fmtTime(ts){ // "2026-12-07T08:24:11.123-08:00" -> "08:24:11.123"
+  return ts? ts.slice(11,23):"";
+}
+function ptClock(){
+  try{return new Intl.DateTimeFormat("en-GB",{timeZone:"America/Los_Angeles",hour:"2-digit",minute:"2-digit",second:"2-digit"}).format(new Date())}catch(e){return ""}
+}
+setInterval(()=>{$("#cPT b").textContent=ptClock()},500);
+
+function setChip(id,cls,html){const e=$(id);e.className="chip "+cls;e.innerHTML=html}
+
+function renderCounts(today,total){
+  let tt=0;
+  for(const b of ["smooth","bumpy","side","unknown"]){
+    const t=$("#t-"+b); const n=(today&&today[b])||0, all=(total&&total[b])||0; tt+=all;
+    if(t.querySelector(".n").textContent!==String(n)){t.querySelector(".n").textContent=n;}
+    t.querySelector(".t").textContent=all+" all time";
+  }
+  $("#totalTxt").textContent=tt+" logged in total";
+}
+function renderHist(h){
+  const el=$("#hist"); el.innerHTML="";
+  let mx=1; for(const k of LV) mx=Math.max(mx,(h&&h[k])||0);
+  for(const k of LV){
+    const n=(h&&h[k])||0;
+    const d=document.createElement("div");
+    d.innerHTML='<span style="height:'+Math.max(2,n/mx*46)+'px"></span><em>'+k+'</em>';
+    d.title=n+" press"+(n===1?"":"es")+" at dial "+k;
+    el.appendChild(d);
+  }
+}
+function pressRow(p,fresh){
+  const b=bucket(p.button), unk=b==="unknown", cal=!!p.cal;
+  const li=document.createElement("li");
+  li.className=(unk&&!cal?"unk ":"")+(cal?"cal ":"")+(fresh?"new":"");
+  li.style.setProperty("--c",COLORS[b]);
+  const name=cal?("Calibration: "+(p.expect||"")):(unk?"Unknown frame":b[0].toUpperCase()+b.slice(1));
+  const who=cal?"":(p.who&&p.who!=="unknown"?p.who:(unk?"":"unknown"));
+  const lvl=unk?"?":(p.level===""||p.level==null?"-":p.level);
+  li.innerHTML='<span class="time">'+fmtTime(p.ts)+'</span>'+
+    '<span><span class="btn">'+name+'</span>'+(who?'<span class="who">'+who+'</span>':'')+(cal?'<span class="pill">CAL</span>':'')+'</span>'+
+    '<span class="lvl" style="color:'+COLORS[b]+'">'+lvl+'</span>'+
+    '<span class="sub"><span><b>held</b> '+(p.dur||"?")+' ms</span>'+
+    (p.score!==""&&p.score!=null&&!cal?'<span><b>match</b> '+p.score+'</span>':'')+
+    (p.sig!=null?'<span><b>signal</b> '+p.sig+' dB</span>':'')+
+    (unk&&p.raw?'<span title="'+p.raw+'"><b>bits</b> ...'+String(p.raw).slice(-24)+'</span>':'')+
+    (p.clock&&p.clock!=="yes"?'<span style="color:var(--amber)"><b>clock</b> '+p.clock+'</span>':'')+'</span>';
+  return li;
+}
+function addPress(p,fresh){
+  $("#empty").style.display="none";
+  const feed=$("#feed"); feed.prepend(pressRow(p,fresh));
+  while(feed.children.length>150) feed.lastChild.remove();
+}
+function celebrate(p){
+  const b=bucket(p.button), c=COLORS[b];
+  const f=$("#flash"); f.style.setProperty("--flash",c); f.classList.remove("on"); void f.offsetWidth; f.classList.add("on");
+  requestAnimationFrame(()=>requestAnimationFrame(()=>f.classList.remove("on")));
+  const r=$("#ring"); r.style.setProperty("--ringc",c); r.classList.remove("go"); void r.offsetWidth; r.classList.add("go");
+  if(!p.cal){const t=$("#t-"+b); t.classList.remove("bump"); void t.offsetWidth; t.classList.add("bump");}
+  markers.push({t:Date.now()-250,color:c});
+}
+function refreshStatus(){
+  const s=state.status, age=(Date.now()-state.statusAt)/1000, alive=s&&age<4;
+  if(!s){setChip("#cLogger","","<span class='dot'></span><b>waiting for logger</b>");}
+  else if(!alive){setChip("#cLogger","bad","<span class='dot'></span><b>logger offline</b>");}
+  else if(s.mode==="calibrating"){setChip("#cLogger","warn","<span class='dot'></span><b>calibrating</b>");}
+  else{setChip("#cLogger","ok","<span class='dot'></span><b>listening</b>"+(s.mapped===false?" &middot; not calibrated":""));}
+  if(s&&alive&&s.freq){setChip("#cRadio","","radio <b>"+(s.freq/1e6).toFixed(3)+" MHz"+(s.gain!=null?" &middot; "+s.gain+" dB gain":"")+"</b>");}
+  if(s&&alive&&s.synced!=null){setChip("#cClock",s.synced?"ok":"warn","clock <b>"+(s.synced?"synced":"not synced yet")+"</b>");}
+  const y=state.sys||{};
+  if(y.throttled!=null){
+    if(y.undervolt) setChip("#cPower","bad","<span class='dot'></span>power <b>UNDER-VOLTAGE now</b>");
+    else if(y.undervolt_seen) setChip("#cPower","warn","<span class='dot'></span>power <b>ok now, dipped since boot</b>");
+    else setChip("#cPower","ok","<span class='dot'></span>power <b>ok</b>"+(y.temp_c!=null?" &middot; "+y.temp_c.toFixed(0)+" &deg;C":""));
+  }
+  if(y.upload!=null){
+    const u=y.upload||"never";
+    const good=/uploaded OK/.test(u), bad=/failed/.test(u);
+    setChip("#cUp",good?"ok":(bad?"warn":""),"upload <b>"+(good?"ok":(bad?"retrying":(u.length>26?u.slice(20,46):u)))+"</b>");
+    $("#cUp").title=u;
+  }
+  const cb=$("#banner");
+  if(state.calib&&s&&alive&&s.mode==="calibrating"){
+    cb.classList.add("on"); $("#bStep").textContent="step "+state.calib.step+" of "+state.calib.total;
+    $("#bText").textContent=state.calib.text; $("#bProg").style.width=((state.calib.step-1)/state.calib.total*100)+"%";
+  } else cb.classList.remove("on");
+  let hint=(s&&s.mapped===false&&alive&&s.mode!=="calibrating")?"not calibrated: presses show as unknown":"";
+  if(s&&alive&&s.noise) hint+=(hint?" \u00b7 ":"")+s.noise+" noise burst"+(s.noise===1?"":"s")+" ignored";
+  $("#feedHint").textContent=hint;
+}
+setInterval(refreshStatus,1000);
+
+function pushLevels(t,arr){
+  const n=arr.length;
+  for(let i=0;i<n;i++){ levels.push({t:t-(n-1-i)*65.5,db:arr[i]}); }
+  const cut=Date.now()-WIN*1000-2000; while(levels.length&&levels[0].t<cut) levels.shift();
+  if(n) cur=arr[n-1];
+}
+function percentile(a,p){if(!a.length)return -90;const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(p*s.length))]}
+
+const cv=$("#spark"), cx=cv.getContext("2d");
+function sizeCanvas(){
+  const r=cv.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  if(cv.width!==Math.round(r.width*d)){cv.width=Math.round(r.width*d);cv.height=Math.round(r.height*d);}
+}
+function y2(db,H){return H-(Math.max(MIN_DB,Math.min(MAX_DB,db))-MIN_DB)/(MAX_DB-MIN_DB)*(H-14)-6}
+function frame(){
+  sizeCanvas();
+  const W=cv.width,H=cv.height,d=window.devicePixelRatio||1,now=Date.now();
+  cx.clearRect(0,0,W,H);
+  // grid
+  cx.lineWidth=1; cx.strokeStyle="rgba(120,150,180,.12)"; cx.fillStyle="rgba(130,155,180,.55)"; cx.font=(10*d)+"px ui-monospace,Menlo,monospace";
+  for(let db=-80;db<=-20;db+=20){const y=y2(db,H);cx.beginPath();cx.moveTo(0,y);cx.lineTo(W,y);cx.stroke();cx.fillText(db+"",6*d,y-3*d);}
+  for(let s=10;s<WIN;s+=10){const x=W-(s/WIN)*W;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke();}
+  // floor estimate from last 20 s
+  const recent=levels.filter(p=>p.t>now-20000).map(p=>p.db);
+  if(recent.length>20){const f=percentile(recent,0.3); floorDb=floorDb*0.9+f*0.1; }
+  // line
+  const pts=levels.filter(p=>p.t>now-WIN*1000);
+  if(pts.length>1){
+    const xs=p=>W-((now-p.t)/1000/WIN)*W;
+    const g=cx.createLinearGradient(0,0,0,H);g.addColorStop(0,"rgba(54,224,160,.40)");g.addColorStop(1,"rgba(54,224,160,0)");
+    cx.beginPath();cx.moveTo(xs(pts[0]),H);
+    for(const p of pts)cx.lineTo(xs(p),y2(p.db,H));
+    cx.lineTo(xs(pts[pts.length-1]),H);cx.closePath();cx.fillStyle=g;cx.fill();
+    cx.beginPath();for(let i=0;i<pts.length;i++){const p=pts[i];i?cx.lineTo(xs(p),y2(p.db,H)):cx.moveTo(xs(p),y2(p.db,H));}
+    cx.strokeStyle="#36e0a0";cx.lineWidth=1.6*d;cx.lineJoin="round";cx.stroke();
+  }
+  // floor line
+  const fy=y2(floorDb,H);cx.setLineDash([5*d,5*d]);cx.strokeStyle="rgba(255,179,71,.8)";cx.lineWidth=1*d;cx.beginPath();cx.moveTo(0,fy);cx.lineTo(W,fy);cx.stroke();cx.setLineDash([]);
+  // press markers
+  markers=markers.filter(m=>m.t>now-WIN*1000);
+  for(const m of markers){const x=W-((now-m.t)/1000/WIN)*W;cx.strokeStyle=m.color;cx.globalAlpha=.55;cx.lineWidth=1.5*d;cx.beginPath();cx.moveTo(x,0);cx.lineTo(x,H);cx.stroke();cx.globalAlpha=1;cx.fillStyle=m.color;cx.beginPath();cx.arc(x,10*d,4.5*d,0,7);cx.fill();}
+  // meter
+  shown+= (cur-shown)*0.35; if(cur>peak||now-peakAt>1500){ if(cur>peak){peak=cur;peakAt=now}else{peak=Math.max(cur,peak-1.2)} }
+  const pc=v=>Math.max(0,Math.min(100,(v-MIN_DB)/(MAX_DB-MIN_DB)*100));
+  $("#barfill").style.width=pc(shown)+"%"; $("#barpeak").style.left=pc(peak)+"%"; $("#barfloor").style.left=pc(floorDb)+"%";
+  const alive=levels.length&&now-levels[levels.length-1].t<2500;
+  if(alive){
+    $("#dbnum").textContent=cur.toFixed(1); const snr=cur-floorDb;
+    const e=$("#snr"); e.textContent=(snr>=0?"+":"")+snr.toFixed(1)+" dB over noise floor"; e.className="snr"+(snr<6?" low":"");
+    $("#mfloor").textContent="floor "+floorDb.toFixed(1)+" dB";
+  } else {$("#dbnum").textContent="--";$("#snr").textContent="no radio data";$("#snr").className="snr low";}
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+function connect(){
+  const es=new EventSource("/events");
+  es.addEventListener("hello",e=>{
+    const s=JSON.parse(e.data); $("#conn").classList.remove("on");
+    $("#feed").innerHTML=""; $("#empty").style.display="";
+    for(const p of s.presses||[]) addPress(p,false);
+    renderCounts(s.today,s.total); renderHist(s.today_levels);
+    state.status=s.status&&Object.keys(s.status).length?s.status:null; state.statusAt=Date.now()-(s.status_age||0)*1000;
+    state.sys=s.sys||{}; state.calib=s.calib;
+    levels=[]; const off=Date.now()-s.now*1000;
+    for(const [t,db] of s.levels||[]) levels.push({t:t*1000+off,db});
+    if(levels.length) cur=levels[levels.length-1].db;
+    refreshStatus();
+  });
+  es.addEventListener("lvl",e=>{const m=JSON.parse(e.data);pushLevels(Date.now(),m.db)});
+  es.addEventListener("press",e=>{
+    const p=JSON.parse(e.data); addPress(p,true); celebrate(p);
+    if(!p.cal){renderCounts(p.today,p.total);renderHist(p.today_levels);}
+  });
+  es.addEventListener("status",e=>{state.status=JSON.parse(e.data);state.statusAt=Date.now();refreshStatus()});
+  es.addEventListener("sys",e=>{state.sys=JSON.parse(e.data);refreshStatus()});
+  es.addEventListener("calib",e=>{const c=JSON.parse(e.data);state.calib=c.done?null:c;refreshStatus()});
+  es.onerror=()=>{$("#conn").classList.add("on")};
+}
+connect(); renderCounts({},{}); renderHist({}); refreshStatus();
+</script>
+</body>
+</html>

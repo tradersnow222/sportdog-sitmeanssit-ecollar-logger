@@ -10,10 +10,13 @@ Offline:  python3 calibrate.py --remote remote_a --from-dir synthetic/calib/remo
 Output:   mapping.json (default) used by logger.py
 """
 import collections
+import datetime as dt
+from zoneinfo import ZoneInfo
 import argparse, glob, json, os, re, time
 import numpy as np
 from ecl_dsp import decode_file, FrontEnd, PressDetector, write_cu8, write_meta, DEFAULT_FS, DEFAULT_OFFSET, TARGET_HZ
 from ecl_map import build_mapping, BUTTONS, LEVELS
+from ecl_pub import pub
 
 PROMPT = {
     "smooth": "the SMOOTH button",
@@ -36,10 +39,19 @@ def wait_for_press(sdr, timeout_s):
     fe = FrontEnd()
     det = PressDetector(fe.fs_out)
     raw, t_end = collections.deque(maxlen=16), time.time() + timeout_s  # keep ~4 s of IQ
+    last_hb = 0.0
     while time.time() < t_end:
         x = sdr.read_samples(1 << 16)
         raw.append(x)
-        found = det.feed(fe.process(x))
+        y = fe.process(x)
+        if len(y) >= 8:  # live level for the dashboard
+            m = len(y) // 4 * 4
+            pw = (np.abs(y[:m]) ** 2).reshape(4, -1).mean(axis=1)
+            pub({"k": "lvl", "t": round(time.time(), 3), "db": [round(float(v), 1) for v in 10 * np.log10(pw + 1e-12)]})
+        if time.time() - last_hb >= 1.0:
+            last_hb = time.time()
+            pub({"k": "status", "mode": "calibrating", "mapped": False, "synced": True})
+        found = det.feed(y)
         if found:
             return best_press(found), raw
     found = det.flush()
@@ -61,6 +73,8 @@ def live_session(remote, reps, gain, ppm, freq, save_dir, window_s):
         dial = "V/T (vibrate)" if l == "VT" else str(l)
         while True:
             print(f"[{k}/{total}] Dial to {dial}, then press {PROMPT[b]} (hold 1 second)...", flush=True)
+            pub({"k": "calib", "step": k, "total": total, "button": b, "level": str(l), "dial": dial,
+                 "text": f"Dial to {dial}, then press {PROMPT[b]} (hold 1 second)"})
             if on_prompt:
                 on_prompt(b, l)
             p, raw = wait_for_press(sdr, window_s)
@@ -76,8 +90,13 @@ def live_session(remote, reps, gain, ppm, freq, save_dir, window_s):
                 write_meta(fn, {"fs": DEFAULT_FS, "offset_hz": DEFAULT_OFFSET, "center_hz": freq - DEFAULT_OFFSET,
                                 "label": {"remote": remote, "button": b, "level": l}})
             out.append((b, l, p))
+            pub({"k": "press", "ts": dt.datetime.now(ZoneInfo("America/Los_Angeles")).isoformat(timespec="milliseconds"),
+                 "who": "calibration", "button": b, "level": str(l), "dur": round(p["duration_ms"]), "score": "",
+                 "sig": round(p["peak_db"]), "raw": p["core"], "cal": True, "expect": f"{b} L{l}",
+                 "hz": round(p["carrier_offset_hz"]), "baud": round(p["symbol_rate"])})
             time.sleep(1.2)  # let the previous press finish before the next prompt
             break
+    pub({"k": "calib", "done": True})
     sdr.close()
     return out
 
