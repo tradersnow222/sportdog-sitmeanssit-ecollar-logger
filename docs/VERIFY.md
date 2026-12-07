@@ -52,16 +52,26 @@ Service entry point, clock correction, LED, 24-prompt calibration flow, and (wit
 local fake "Drive" ([test_pi.py](../src/test_pi.py#L43-L169)). Pass condition: last line `ALL PASS`. Without rclone it prints
 `SKIP upload tests`.
 
-## 4. Calibration self-check (offline, on synthetic captures)
+## 4. Dashboard (about 1 to 2 minutes, no radio)
+
+```
+python3 test_dash.py
+```
+Starts the dashboard against a fake event socket, checks that the page loads, that Server-Sent Events reach a client,
+that the logger and the calibrate tool publish presses and calibration prompts, and that calibration presses are not
+counted in today's totals ([test_dash.py L69-L122](../src/test_dash.py#L69-L122)). Pass condition: last line `ALL PASS`.
+This does **not** prove the UI against a real remote press.
+
+## 5. Calibration self-check (offline, on synthetic captures)
 
 After `test_chain.py` has run:
 ```
 python3 calibrate.py --remote remote_a --from-dir ../test_output/1_two_remotes_different_ids/calib/remote_a --mapping /tmp/ecl_mapping.json
 ```
 Learns a mapping from 48 labeled synthetic captures and checks that every capture maps back to its own label
-([calibrate.py L137-L147](../src/calibrate.py#L137-L147)). Pass condition: `Self-check 48/48 labels recovered.`
+([calibrate.py L156-L166](../src/calibrate.py#L156-L166)). Pass condition: `Self-check 48/48 labels recovered.`
 
-## 5. Calibration on the real remote (NOT yet passed)
+## 6. Calibration on the real remote (NOT yet passed)
 
 This is the real test and the one that proves the project. Needs the radio. **Turn the collar off or take it off the dog first.**
 ```

@@ -93,14 +93,67 @@ mapping loaded logged 40 rows as `unmapped`. Treat those two as **unreproduced h
 - **8:17 AM.** Cloud storage sign-in (`ecl auth`) started and is waiting on the owner to approve. **UNVERIFIED** whether uploads work.
 - **8:18 AM.** A live dashboard is designed but **not started**.
 - **8:19 AM.** Decision to make this a public, verifiable open-source repository (MIT license). Rule: every claim links to a test
-  or a log line, and anything unproven stays labeled unverified.
+  or a log line, and anything unproven stays labeled unverified. The public repo is
+  [tradersnow222/sportdog-sms-ecollar](https://github.com/tradersnow222/sportdog-sms-ecollar) (renamed later that morning).
+
+- **8:20 AM.** Cloud storage sign-in finished. A first test upload failed with a Google rate limit (shared default rclone client).
+  A retry at 8:22 AM printed `uploaded OK`, and the CSV was present in the Pi log folder. **Not yet checked in the Drive web UI.**
+  The shared client can hit that quota again; a lasting fix is an owner-owned OAuth client. **UNVERIFIED** in the web UI.
+
+- **8:20 to 8:23 AM.** The Pi was moved to MacBook USB power. Re-sample at 8:22 AM: under-voltage (`0x50005`) in 4 of 6 samples,
+  then `0x50000` for the last 2. Still marginal. Wall charger not yet tried.
+
+- **8:15 to 8:23 AM. Tuner check (still not a real-press proof).** The `[R82XX] PLL not locked!` message prints when the device
+  opens (default tune), not specifically when tuning 27.0825 MHz. A check at a 28.7375 MHz center showed the dongle's 28.8 MHz
+  crystal spur at 28.8000 MHz. At a 27.0825 MHz center a steady carrier showed at 26.9984 MHz (near the 26.995 MHz RC-channel
+  region; that identification is **unverified**). **Not directly proven at 27.145 MHz until a remote press is seen.**
+
+- **8:23 AM. FINDING: default gain of 20 dB sits on the 8-bit ADC noise floor** (rms 0.0055, same as gain 0 dB), so a weak remote
+  signal could be missed. A sweep at 27.0825 MHz: gain 28 rms 0.008, 33.8 rms 0.014, 38.6 rms 0.021, 43.4 rms 0.030, 49.6 rms 0.060,
+  auto rms 0.25; no clipping at any fixed gain. The working source and the Pi were changed to a default of 38.6 dB. **This public
+  repo still ships 20 dB as the documented default until that change is reviewed on its own.** Best gain for the real remote is
+  still **UNVERIFIED** (needs press tests).
+
+- **8:25 to 8:32 AM. Live dashboard built** (`src/ecl_pub.py`, `src/dashboard.py`, `src/dashboard.html`). The logger and the
+  calibrate tool publish level, press, status and calibration-prompt events over a local Unix datagram socket; the dashboard
+  never touches the radio. It serves a single-page UI on port 8080 (SSE on `/events`, plus `/api/state` and `/healthz`), preloads
+  CSV history, and polls power and upload status. Tests with a fake radio: `src/test_dash.py` **ALL PASS** (page loads, SSE hello,
+  synthetic press and level reach the stream, logger presses published, calibrate publishes 24 prompts and 24 presses that are
+  not counted in the counters). A headless screenshot of the page with synthetic data was recorded as looking right. Real radio
+  and a real press on the page were **not yet verified** at this point.
+
+- **8:27 to 8:35 AM. Power, still on MacBook USB.** A thicker cable, then a third cable, were tried. Samples after reboot: 3 of 12
+  under-voltage on the second cable, 6 of 12 on the third. Still not clean. A wall charger was not tried.
+
+- **8:34 AM. FINDING: spurious "unknown" rows at gain 38.6** while the Pi was on MacBook USB (five rows in about 8 s, durations
+  11–222 ms, symbol rates 7.5–10 kBd, which is not plausible on an 8 kHz channel). Likely impulse noise (USB or a switching
+  supply; the Pi was also under-voltage, cause **unverified**). The logger now ignores bursts shorter than 15 ms or faster than
+  5000 Bd (`ECL_MIN_PRESS_MS`, `ECL_MAX_BAUD`) and counts them as noise ignored on the dashboard. The five junk rows were moved
+  out of the CSV (into a captures text file on the Pi, not a `.csv`, so they are not uploaded).
+
+- **8:36 AM.** Dashboard deployed to the Pi (`ecl-dashboard.service` active and enabled). From the owner's computer: HTTP 200 on
+  port 8080, page title "E-collar press logger"; the event stream received hello, level, status, sys and a self-test press
+  (calibration-flagged, so not counted). **UNVERIFIED** on a real remote press.
+
+- **8:38 to 8:41 AM.** The Pi was moved back to the other port of the 16000 mAh power bank (rated 5 V / 2.1 A). 4 of 12 samples
+  were under-voltage. Every supply tried so far (both bank ports, Mac USB) still dips. A better supply was requested; no purchase
+  is recorded. Wall charger still untested.
+
+- **8:44 to 8:47 AM.** A first redeploy used a stale copy and was caught by checking the Pi's `dashboard.html`; a second copy was
+  verified to include the noise filter. Dashboard again HTTP 200, event stream verified. Power on Mac USB at 8:41–8:42 AM: `0x50000`
+  in 6 of 8 samples, `0x50005` in 2 (better than the power bank, still dips). After the filter, 40+ s of listening logged 0 presses
+  and 0 noise bursts (**UNVERIFIED** over longer periods or under SSH/CPU load). **No real remote press has been captured.**
+
+- **8:46 AM.** The public repo was renamed to `tradersnow222/sportdog-sms-ecollar`. The first-import pull request was squash-merged
+  later that morning with the owner's OK.
 
 ## Not done yet
 
 - Calibration on the real remote (the real test).
-- A real captured press, and the CSV row that comes from it.
-- Confirming the tuner locks at 27 MHz (the PLL message above).
-- Re-testing power with a better supply.
-- Cloud upload on a real network, LED behavior on this Pi, field use, and range.
-- The dashboard.
+- A real captured press, and the CSV row (and dashboard event) that comes from it.
+- Confirming the tuner actually hears 27.145 MHz (the later check is suggestive, not a press).
+- Re-testing power with a wall charger or a better supply. Every supply tried so far still dips.
+- Confirming the cloud upload in the Drive web UI (a Pi-side `uploaded OK` is recorded; the web UI was not checked).
+- LED behavior on this Pi, field use, and range.
+- Whether 38.6 dB is the right default gain for the real remote (**UNVERIFIED**).
 - Whether one or two physical remotes will be used is **not recorded**.

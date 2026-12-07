@@ -22,8 +22,9 @@ computer on the same network.
 6. **Teach it your remote:** turn the collar OFF (or take it off the dog), then `ecl calibrate`. Name the remote, then
    follow the 24 prompts (set the dial, hold that button for 1 second). About 5 minutes.
 
-After that the logger starts by itself whenever the Pi has power. Check with `ecl status`, and `ecl check`
-(hold a remote button for 10 seconds) if something looks wrong.
+After that the logger starts by itself whenever the Pi has power. The live dashboard is at
+`http://ecollar-pi.local:8080` (placeholder hostname; `ecl dash` prints the real one). Check with `ecl status`, and
+`ecl check` (hold a remote button for 10 seconds) if something looks wrong.
 
 Green LED (designed, not yet seen on real hardware): blinks about once every 4 seconds while listening, three quick
 flashes per press, fast steady blinking when the radio is missing.
