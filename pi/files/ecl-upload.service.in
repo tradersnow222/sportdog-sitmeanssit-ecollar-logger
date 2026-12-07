@@ -1,0 +1,8 @@
+[Unit]
+Description=Copy e-collar press logs to Google Drive (only if online)
+
+[Service]
+Type=oneshot
+User=@USER@
+Nice=10
+ExecStart=/usr/local/bin/ecl-upload

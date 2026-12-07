@@ -1,0 +1,76 @@
+#!/bin/bash
+# ecl: one command for everything on the Pi.   Run "ecl" with no arguments for help.
+ECL_HOME="${ECL_HOME:-$HOME/ecl}"
+PY="$ECL_HOME/venv/bin/python"
+SRC="$ECL_HOME/src"
+CSV="$ECL_HOME/logs/presses.csv"
+MAP="$ECL_HOME/mapping.json"
+# shellcheck source=/dev/null
+[ -f "$ECL_HOME/ecl.conf" ] && . "$ECL_HOME/ecl.conf"
+GAIN="${ECL_GAIN:-20}"
+PPM="${ECL_PPM:-0}"
+SUDO=""; [ "$(id -u)" -ne 0 ] && SUDO="sudo"
+svc() { $SUDO systemctl "$@" ecl.service; }
+
+help() {
+cat <<TXT
+ecl commands
+  ecl calibrate   Teach the Pi your remote (collar OFF). About 5 minutes. Run once.
+  ecl auth        Connect Google Drive (needs the SSH tunnel, see the setup guide). Run once.
+  ecl status      Is it logging? Last presses, clock, last upload.
+  ecl check       10 second radio check: confirms the Pi can hear the remote.
+  ecl upload      Upload to Google Drive right now.
+  ecl logs        Live log messages (Ctrl+C to leave).
+  ecl test        Self test with fake signals, no radio needed.
+  ecl csv         Print where the CSV file is.
+  ecl start|stop|restart   Control the logger.
+TXT
+}
+
+status() {
+  echo "Logger:  $(systemctl is-active ecl.service) (starts at boot: $(systemctl is-enabled ecl.service 2>/dev/null))"
+  if lsusb 2>/dev/null | grep -qi "0bda:28"; then echo "Radio:   plugged in"; else echo "Radio:   NOT FOUND (check the USB plug)"; fi
+  echo "Clock:   $(date '+%Y-%m-%d %H:%M:%S %Z')  synced with internet: $(timedatectl show -p NTPSynchronized --value 2>/dev/null)"
+  if [ -f "$MAP" ]; then echo "Mapping: calibrated"; else echo "Mapping: NOT calibrated yet (run: ecl calibrate)"; fi
+  if [ -f "$CSV" ]; then
+    echo "CSV:     $CSV  ($(($(wc -l < "$CSV") - 1)) presses)"
+    echo "Last 5:"; tail -n 5 "$CSV" | cut -d, -f1,2,4,5,7,13 | sed 's/^/   /'
+  else echo "CSV:     none yet"; fi
+  echo "Upload:  $(cat "$ECL_HOME/upload_status.txt" 2>/dev/null || echo 'not run yet')"
+  echo "Light:   blink every 4 s = listening, 3 quick flashes = press logged, fast blinking = radio problem"
+}
+
+run_stopped() {  # stop the logger so the calibrate/check can own the radio, restart afterwards no matter what
+  svc stop
+  trap 'svc start' EXIT
+  "$@"
+  local rc=$?
+  trap - EXIT
+  svc start
+  return $rc
+}
+
+cmd="${1:-help}"; shift 2>/dev/null
+case "$cmd" in
+  help|-h|--help) help ;;
+  status|s) status ;;
+  start|stop|restart) svc "$cmd"; sleep 1; echo "logger: $(systemctl is-active ecl.service)" ;;
+  logs) journalctl -u ecl.service -f -n 30 --no-hostname -o cat ;;
+  csv) echo "$CSV" ;;
+  test) cd "$SRC" && exec "$PY" selftest.py ;;
+  upload) ecl-upload ;;
+  auth) exec ecl-auth "$@" ;;
+  check)
+    cd "$SRC" || exit 1
+    echo "Hold a button on the remote for the next 10 seconds (collar OFF)..."
+    run_stopped "$PY" capture.py --seconds 10 --out /tmp/ecl-check.cu8 --gain "$GAIN" --ppm "$PPM" || exit 1
+    "$PY" decode.py /tmp/ecl-check.cu8 ;;
+  calibrate)
+    cd "$SRC" || exit 1
+    echo "Collar must be OFF (or off the dog). Calibrating pauses logging for a few minutes."
+    read -r -p "Name for this remote, e.g. alice: " who
+    who="${who:-remote_a}"
+    extra=(); [ -f "$MAP" ] && extra=(--append)
+    run_stopped "$PY" calibrate.py --remote "$who" --mapping "$MAP" --gain "$GAIN" --ppm "$PPM" --save-dir "$ECL_HOME/captures" "${extra[@]}" ;;
+  *) echo "Unknown command: $cmd"; help; exit 1 ;;
+esac

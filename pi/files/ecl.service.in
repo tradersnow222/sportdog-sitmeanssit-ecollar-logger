@@ -1,0 +1,21 @@
+[Unit]
+Description=E-collar press logger
+After=local-fs.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=@USER@
+WorkingDirectory=@HOME@/ecl/src
+Environment=ECL_GAIN=20 ECL_PPM=0
+EnvironmentFile=-@HOME@/ecl/ecl.conf
+ExecStartPre=+/usr/local/bin/ecl-led-perms
+ExecStart=@HOME@/ecl/venv/bin/python @HOME@/ecl/src/logger.py --mapping @HOME@/ecl/mapping.json --csv @HOME@/ecl/logs/presses.csv --gain ${ECL_GAIN} --ppm ${ECL_PPM}
+Restart=always
+RestartSec=5
+Nice=-5
+# Unbuffered so the journal shows presses right away
+Environment=PYTHONUNBUFFERED=1
+
+[Install]
+WantedBy=multi-user.target
