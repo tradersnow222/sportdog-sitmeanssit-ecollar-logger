@@ -101,7 +101,7 @@ for m in dvb_usb_rtl28xxu rtl2832_sdr rtl2832; do sys modprobe -r "$m" 2>/dev/nu
 say "Installing the logger into $ECL_DIR"
 run mkdir -p "$ECL_DIR/src" "$ECL_DIR/logs" "$ECL_DIR/captures"
 if [ "$DRY" != 1 ]; then
-  for f in "$SRC_DIR"/*.py; do
+  for f in "$SRC_DIR"/*.py "$SRC_DIR"/*.html; do
     case "$(basename "$f")" in test_*.py|urh_export.py) continue ;; esac
     install -m 644 "$f" "$ECL_DIR/src/$(basename "$f")"
   done
@@ -138,6 +138,7 @@ put 755 "$BIN_DIR/ecl-led-perms"  < "$FILES/ecl-led-perms"
 say "Systemd service (starts at boot) and upload timer (every 5 minutes)"
 sed -e "s|@USER@|$TARGET_USER|g" -e "s|@HOME@|$TARGET_HOME|g" "$FILES/ecl.service.in"        | put 644 "$SYSD_DIR/ecl.service"
 sed -e "s|@USER@|$TARGET_USER|g" -e "s|@HOME@|$TARGET_HOME|g" "$FILES/ecl-upload.service.in" | put 644 "$SYSD_DIR/ecl-upload.service"
+sed -e "s|@USER@|$TARGET_USER|g" -e "s|@HOME@|$TARGET_HOME|g" "$FILES/ecl-dashboard.service.in" | put 644 "$SYSD_DIR/ecl-dashboard.service"
 put 644 "$SYSD_DIR/ecl-upload.timer" < "$FILES/ecl-upload.timer"
 if [ "$SLOW" = 1 ]; then  # Zero: keep the logger from starving SSH
   put 644 "$SYSD_DIR/ecl.service.d/zero.conf" <<'EOT'
@@ -148,7 +149,8 @@ else
   if [ "$DRY" != 1 ] && [ -f "$SYSD_DIR/ecl.service.d/zero.conf" ]; then $SUDO rm -f "$SYSD_DIR/ecl.service.d/zero.conf"; fi
 fi
 sys systemctl daemon-reload
-sys systemctl enable ecl.service ecl-upload.timer
+sys systemctl enable ecl.service ecl-dashboard.service ecl-upload.timer
+sys systemctl restart ecl-dashboard.service
 sys systemctl restart ecl.service
 sys systemctl start ecl-upload.timer
 
@@ -165,6 +167,7 @@ Two one-time steps left:
   ecl auth        connect Google Drive
   ecl calibrate   teach it your remote (collar OFF)
 EOT
+  echo "Live dashboard (any browser on the same Wi-Fi): http://$(hostname).local:8080"
 else
   say "Done ($([ "$DRY" = 1 ] && echo dry-run || echo test mode))"
 fi

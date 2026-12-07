@@ -22,6 +22,7 @@ ecl commands
   ecl upload      Upload to Google Drive right now.
   ecl logs        Live log messages (Ctrl+C to leave).
   ecl test        Self test with fake signals, no radio needed.
+  ecl dash        Print the live dashboard address.
   ecl csv         Print where the CSV file is.
   ecl start|stop|restart   Control the logger.
 TXT
@@ -37,6 +38,7 @@ status() {
     echo "Last 5:"; tail -n 5 "$CSV" | cut -d, -f1,2,4,5,7,13 | sed 's/^/   /'
   else echo "CSV:     none yet"; fi
   echo "Upload:  $(cat "$ECL_HOME/upload_status.txt" 2>/dev/null || echo 'not run yet')"
+  echo "Live:    http://$(hostname).local:8080  (dashboard: $(systemctl is-active ecl-dashboard.service))"
   echo "Light:   blink every 4 s = listening, 3 quick flashes = press logged, fast blinking = radio problem"
 }
 
@@ -57,6 +59,7 @@ case "$cmd" in
   start|stop|restart) svc "$cmd"; sleep 1; echo "logger: $(systemctl is-active ecl.service)" ;;
   logs) journalctl -u ecl.service -f -n 30 --no-hostname -o cat ;;
   csv) echo "$CSV" ;;
+  dash) echo "http://$(hostname).local:8080" ;;
   test) cd "$SRC" && exec "$PY" selftest.py ;;
   upload) ecl-upload ;;
   auth) exec ecl-auth "$@" ;;
