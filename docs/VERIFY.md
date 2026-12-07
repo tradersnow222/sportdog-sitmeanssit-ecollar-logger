@@ -28,9 +28,10 @@ Then, with the output of the step above in place:
 ```
 python3 test_extra.py
 ```
-Weak signal (12 dB and 8 dB SNR), an ASK signal type, and decode speed
-([test_extra.py L13-L18](../src/test_extra.py#L13-L18)). This script prints scores rather than asserting; read the
-`PASS` fields (all `true`).
+Weak signal (12 dB and 8 dB SNR) and an ASK signal type
+([test_extra.py L13-L18](../src/test_extra.py#L13-L18)), plus a decode-speed check
+([test_extra.py L20-L28](../src/test_extra.py#L20-L28)). This script prints scores rather than asserting; read the
+`PASS` fields (all `true`) on the decode scenarios.
 
 ## 2. Self-test (seconds)
 

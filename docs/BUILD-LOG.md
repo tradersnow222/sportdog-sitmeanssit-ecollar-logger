@@ -72,7 +72,7 @@ mapping loaded logged 40 rows as `unmapped`. Treat those two as **unreproduced h
   Low and High.
 - **7:49 AM.** The radio box did include an antenna kit. The telescopic whip, fully extended, on the magnetic base, is advised
   (longer is better at 27 MHz; **UNVERIFIED**).
-- **~7:58 AM.** Card in the Pi, radio and antenna connected, Pi powered from a 16000 mAh power bank.
+- **~7:58 AM.** Card in the Pi, radio and antenna connected, Pi powered from a 16000 mAh power bank, rated 5 V / 2.1 A.
 - **8:01 AM. Verified:** the Pi joined Wi-Fi on first boot (about 3 minutes after power), SSH key login works, cloud-init
   finished, and the radio is detected (USB ID 0bda:2838, Realtek RTL2838). **Problem:** `vcgencmd get_throttled` = `0x50005`
   (under-voltage now, CPU throttled). Install paused.

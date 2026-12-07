@@ -8,11 +8,11 @@ Prices are only what was recorded in the project notes. Where no price was recor
 | Part | Detail | Price | Source |
 |---|---|---|---|
 | RTL-SDR radio | Nooelec NESDR SMArt v5 bundle (R820T2 tuner), Amazon item B01GDN1T4S. Box included antennas (magnetic base with cable, two short spring whips, one telescopic) and a USB 2.0 extension cable. | **$59.95** | Stock check Dec 5, 2026 about 7:10 PM; bought Dec 5 7:52 PM; arrived Dec 6 2:35 PM ([BUILD-LOG](BUILD-LOG.md)). This was the only purchase. |
-| Computer | Raspberry Pi 3 Model B V1.2 (from around 2017 to 2018), already owned | price not recorded | [BUILD-LOG, Dec 7 6:55 AM](BUILD-LOG.md) |
+| Computer | Raspberry Pi 3 Model B V1.2 (from around 2017 to 2018), already owned | price not recorded | [BUILD-LOG, Dec 7 6:54 AM](BUILD-LOG.md) |
 | Storage | 16 GB microSD card, already owned | price not recorded | [BUILD-LOG](BUILD-LOG.md) |
 | Power | 16000 mAh power bank, rated 5 V / 2.1 A, already owned | price not recorded | [BUILD-LOG, Dec 7 7:58 AM](BUILD-LOG.md) |
-| Remote being logged | SportDOG Sit Means Sit remote, model SDT00-13866 (27.145 MHz), already owned | price not recorded | Label photo, [BUILD-LOG](BUILD-LOG.md) |
-| Collar | SportDOG Sit Means Sit collar, model SDT00-13867, already owned. The logger never talks to it. | price not recorded | Label photo, [BUILD-LOG](BUILD-LOG.md) |
+| Remote being logged | SportDOG Sit Means Sit remote, model SDT00-13866 (27.145 MHz), already owned | price not recorded | [BUILD-LOG, Dec 5 5:49 PM](BUILD-LOG.md) (model numbers from the label photos described there; the photos are not in this repo) |
+| Collar | SportDOG Sit Means Sit collar, model SDT00-13867, already owned. The logger never talks to it. | price not recorded | [BUILD-LOG, Dec 5 5:49 PM](BUILD-LOG.md) (model numbers from the label photos described there; the photos are not in this repo) |
 
 The radio only receives. Nothing in this project transmits.
 

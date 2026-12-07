@@ -1,5 +1,5 @@
 #!/bin/bash
-# One command setup for the e-collar logger on a fresh Raspberry Pi OS (Bookworm, Lite or Desktop).
+# One command setup for the e-collar logger on a fresh Raspberry Pi OS (Trixie, Lite or Desktop).
 #
 #   bash setup.sh            install everything (safe to run again any time)
 #   bash setup.sh --dry-run  show what it would do, change nothing
