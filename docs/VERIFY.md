@@ -9,8 +9,8 @@ Requirements: Python 3 (run here with 3.13) and `numpy` (`pip install -r require
 `rclone` is optional (it enables the upload checks in test 3).
 
 ```
-git clone https://github.com/tradersnow222/sportdog-sitmeanssit-ecollar-logger.git
-cd sportdog-sitmeanssit-ecollar-logger/src
+git clone https://github.com/tradersnow222/sportdog-sms-ecollar.git
+cd sportdog-sms-ecollar/src
 ```
 
 Tests write large scratch files (about 1 GB) to `../test_output/`, which is git-ignored. Delete that folder when done.
