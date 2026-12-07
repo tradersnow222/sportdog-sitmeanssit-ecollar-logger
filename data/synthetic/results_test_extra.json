@@ -1,0 +1,145 @@
+{
+ "snr_12dB": {
+  "scenario": "5_snr_12dB",
+  "presses_true": 30,
+  "rows_logged": 30,
+  "button_ok": 30,
+  "level_ok": 30,
+  "who_ok": 30,
+  "dur_err_ms_max": 0.0,
+  "timestamp_err_ms_max": 1.3,
+  "est_symbol_rate": 1000,
+  "est_deviation_hz": 1919,
+  "frame_bits": 38,
+  "id_bits": [
+   [
+    4,
+    11
+   ],
+   [
+    16,
+    19
+   ]
+  ],
+  "button_bits": [
+   [
+    22,
+    27
+   ]
+  ],
+  "level_bits": [
+   [
+    28,
+    35
+   ]
+  ],
+  "carrier_sep": {
+   "remote_a|remote_b": [
+    1137,
+    true
+   ]
+  },
+  "sample_remote_id": [
+   "0x665",
+   "0x99a"
+  ],
+  "PASS": true
+ },
+ "snr_8dB": {
+  "scenario": "5_snr_8dB",
+  "presses_true": 30,
+  "rows_logged": 30,
+  "button_ok": 30,
+  "level_ok": 30,
+  "who_ok": 30,
+  "dur_err_ms_max": 0.0,
+  "timestamp_err_ms_max": 1.3,
+  "est_symbol_rate": 1000,
+  "est_deviation_hz": 1919,
+  "frame_bits": 38,
+  "id_bits": [
+   [
+    4,
+    11
+   ],
+   [
+    16,
+    19
+   ]
+  ],
+  "button_bits": [
+   [
+    22,
+    27
+   ]
+  ],
+  "level_bits": [
+   [
+    28,
+    35
+   ]
+  ],
+  "carrier_sep": {
+   "remote_a|remote_b": [
+    1138,
+    true
+   ]
+  },
+  "sample_remote_id": [
+   "0x665",
+   "0x99a"
+  ],
+  "PASS": true
+ },
+ "ask_500baud": {
+  "scenario": "6_ask_500baud",
+  "presses_true": 30,
+  "rows_logged": 30,
+  "button_ok": 30,
+  "level_ok": 30,
+  "who_ok": 30,
+  "dur_err_ms_max": 2.0,
+  "timestamp_err_ms_max": 1.3,
+  "est_symbol_rate": 500,
+  "est_deviation_hz": 0,
+  "frame_bits": 34,
+  "id_bits": [
+   [
+    1,
+    8
+   ],
+   [
+    13,
+    16
+   ]
+  ],
+  "button_bits": [
+   [
+    19,
+    24
+   ]
+  ],
+  "level_bits": [
+   [
+    25,
+    32
+   ]
+  ],
+  "carrier_sep": {
+   "remote_a|remote_b": [
+    1139,
+    true
+   ]
+  },
+  "sample_remote_id": [
+   "0x665",
+   "0x99a"
+  ],
+  "PASS": true
+ },
+ "realtime": {
+  "audio_seconds": 113.9,
+  "cpu_seconds": 0.87,
+  "x_faster_than_realtime": 131.4
+ }
+}
